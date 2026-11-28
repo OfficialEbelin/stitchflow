@@ -8,7 +8,7 @@ Solve accurate phone measurement first. Branding and selling come later. The eng
 
 ## Working with the founder
 - Work on your own. The founder often leaves Claude working, so don't stop to ask about minor things: make a sensible choice, note it in the change log and keep going.
-- Ask first only for big decisions: anything that costs money, uploading or storing user data, deleting work, changing the repository between public and private, or changing what the product does.
+- Ask first only for big decisions: anything that costs money (including licences), uploading or storing user data, deleting work, changing the repository between public and private, or changing what the product does.
 - When a piece of work is finished, give a short summary: what was done, what's next, and anything that needs the founder (for example tape measurements or a GitHub setting).
 
 ## After every change
@@ -27,7 +27,8 @@ Solve accurate phone measurement first. Branding and selling come later. The eng
 ## Ground rules
 - Never present an accuracy number as proven unless it was checked against real tape measurements. Label estimates as estimates.
 - Tunable numbers belong in `public/engine/calibration.js`, not hard-coded in the engine.
-- Don't use AI models or datasets whose licence forbids commercial use (for example SMPL/SMPL-X, BEDLAM). Check the licence first and record it in DOCUMENTATION.md.
+- Accuracy comes first. Paid or commercial AI, APIs and services are allowed. For anything shipped in the product, check the licence and record it in DOCUMENTATION.md.
+- Research-only models (for example SMPL/SMPL-X, BEDLAM-trained models) may be tested internally to measure how much they help. If one clearly improves accuracy, propose it to the founder with the gain and the licence options and cost (buy a licence, use an API, or a commercial-friendly alternative). Shipping it is the founder's decision.
 - Photos and measurements stay on the user's phone. Don't add uploads without the founder agreeing.
 - Never commit personal photos, test photos of real people, passwords or API keys. The repository is public.
 - Keep `public/` as the source. `docs/` is the built site; don't edit it by hand.

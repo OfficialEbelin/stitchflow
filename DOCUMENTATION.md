@@ -90,8 +90,8 @@ Everything runs **on the user's phone, in the browser**. No photo or measurement
 | Web Speech API | Voice guidance | Built into browsers | `app.js` → `speak()` |
 | DeviceOrientation API | Phone tilt check | Built into browsers | `app.js` |
 
-**Deliberately not used (and why):**
-- **SMPL / SMPL-X body models, and AI models trained on them (SHAPY, HMR 2.0 and others):** the licences ban commercial use, and the commercial licence route (Meshcapade) closed in 2026. Candidates for a future 3D body model with commercial-friendly licences are **Meta MHR / SAM 3D Body** and **NAVER Anny (Apache 2.0)**. Check their licence files before use.
+**Not used yet (and why):**
+- **SMPL / SMPL-X body models, and AI models trained on them (SHAPY, HMR 2.0 and others):** free licences are research-only. They may be tested internally; shipping one needs a commercial licence (through Max Planck Innovation, since the Meshcapade route closed in 2026), which is the founder's decision. Candidates for a future 3D body model with commercial-friendly licences are **Meta MHR / SAM 3D Body** and **NAVER Anny (Apache 2.0)**. Check their licence files before use.
 - **Paid body-scan APIs (3DLook, Bodygram and others):** $500+/month, no independent accuracy proof, and we would not own the data. We build our own engine and collect our own calibration data, which becomes our advantage.
 - **LiDAR:** only on iPhone Pro, and not reachable from a website. Possible later in a native iOS app.
 
@@ -308,3 +308,5 @@ Measurement keys and labels are listed in `MEASURES` in `garments.js`. For a bac
 | 28 Nov 2026 | Live and final framing checks aligned; side view needs only the near ankle visible; clipped frames are skipped instead of failing | Second iPhone test: scan captured but failed at measuring |
 | 28 Nov 2026 | Legs split when touching; arm and hand removed from side-view torso; shoulder and sleeve from the body outline | Real-photo test: thigh doubled, waist and hip inflated by the arm, shoulder too narrow |
 | 28 Nov 2026 | Front/side scale warning relaxed from 3% to 8% | Each view has its own scale; 3% caused false warnings |
+| 28 Nov 2026 | Policy: accuracy first. Paid or commercial AI is allowed; research-only models can be tested and proposed with licence options | Founder's decision: licensing should not limit the goal |
+| 28 Nov 2026 | Hosting note: Cloudflare Pages (works with private repositories) is the planned move when the code goes private; R2 storage for calibration data later | Founder has a Cloudflare account |

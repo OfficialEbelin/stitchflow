@@ -1,0 +1,339 @@
+<title>Stitchflow</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow column of steps on pattern-cutting paper; the scan step goes full-screen dark. */
+:root {
+  --paper: #f4f5f1;
+  --grid: rgba(40, 60, 90, 0.07);
+  --card: #ffffff;
+  --ink: #1c212c;
+  --muted: #5d6573;
+  --line: #d9dcd6;
+  --tape: #f2c230;
+  --tape-ink: #2a2206;
+  --chalk: #c4402f;
+  --ok: #2e7d4f;
+  --warn: #c98c12;
+  --bad: #c4402f;
+  --focus: #2457c5;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #14171d; --grid: rgba(200, 210, 230, 0.05); --card: #1d2129; --ink: #eceef2; --muted: #a2a9b6; --line: #333946;
+    --tape: #f2c230; --tape-ink: #2a2206; --chalk: #ef6b58; --ok: #4fb57a; --warn: #e3a83a; --bad: #ef6b58; --focus: #7aa2ff; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #14171d; --grid: rgba(200, 210, 230, 0.05); --card: #1d2129; --ink: #eceef2; --muted: #a2a9b6; --line: #333946;
+  --tape: #f2c230; --tape-ink: #2a2206; --chalk: #ef6b58; --ok: #4fb57a; --warn: #e3a83a; --bad: #ef6b58; --focus: #7aa2ff; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0; font-family: var(--f-body); font-size: 15px; line-height: 1.5; color: var(--ink);
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.wrap { max-width: 560px; margin: 0 auto; padding-block: 20px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: 2.1rem; letter-spacing: -0.02em; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.eyebrow { font-family: var(--f-mono); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.tape {
+  height: 22px; border-radius: 3px; background: var(--tape);
+  background-image: repeating-linear-gradient(90deg, var(--tape-ink) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, var(--tape-ink) 0 1.5px, transparent 1.5px 40px);
+  background-size: 100% 6px, 100% 11px; background-repeat: no-repeat; background-position: 0 0, 0 0;
+}
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+button, .btn {
+  font: 600 1rem var(--f-body); border-radius: 10px; border: 1px solid var(--line); padding: 13px 18px; cursor: pointer;
+  background: var(--card); color: var(--ink); min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+}
+button.primary { background: var(--tape); border-color: var(--tape); color: var(--tape-ink); }
+button.block { width: 100%; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:focus-visible, input:focus-visible, select:focus-visible, label.opt:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+label { font-weight: 600; font-size: 0.9rem; display: block; margin-bottom: 6px; }
+input[type=text], input[type=number], select {
+  width: 100%; font: 1rem var(--f-body); padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-height: 48px;
+}
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row > * { min-width: 0; }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+.seg label.opt { flex: 1; margin: 0; text-align: center; padding: 11px 6px; font-weight: 500; cursor: pointer; font-size: 0.92rem; }
+.seg label.opt + label.opt { border-left: 1px solid var(--line); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label.opt:has(input:checked) { background: var(--ink); color: var(--paper); }
+.hint { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+.garments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.garment { text-align: left; flex-direction: column; align-items: flex-start; padding: 14px; min-height: 92px; }
+.garment small { font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+.garment[aria-pressed="true"] { border: 2px solid var(--ink); background: color-mix(in srgb, var(--tape) 22%, var(--card)); }
+.steps { counter-reset: s; display: flex; flex-direction: column; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: start; }
+.steps li::before { content: counter(s); font-family: var(--f-mono); width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 0.8rem; }
+.poses { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pose { text-align: center; }
+.pose svg { width: 100%; max-width: 140px; height: auto; color: var(--ink); }
+.photo-slot { position: relative; border: 2px dashed var(--line); border-radius: 12px; aspect-ratio: 3 / 4; display: grid; place-items: center; overflow: hidden; background: var(--card); max-width: 100%; }
+.photo-slot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.photo-slot .ph { padding: 10px; text-align: center; color: var(--muted); font-size: 0.85rem; }
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* scan screen */
+#scan { position: fixed; inset: 0; background: #07090c; color: #fff; z-index: 20; display: flex; flex-direction: column; }
+#scan video, #scan canvas.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#scan .top { position: relative; z-index: 2; padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); background: linear-gradient(#000c, #0000); }
+#scan .bottom { position: relative; z-index: 2; margin-top: auto; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(16px, env(safe-area-inset-left, 0px)); background: linear-gradient(#0000, #000d); display: flex; flex-direction: column; gap: 12px; }
+#scanMsg { font-family: var(--f-display); font-size: 1.35rem; line-height: 1.25; min-height: 3.4em; }
+#scan .pill { display: inline-flex; gap: 6px; align-items: center; font: 500 0.8rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; background: #ffffff1f; padding: 5px 10px; border-radius: 99px; }
+#scan button { background: #ffffff1a; color: #fff; border-color: #ffffff40; }
+#countdown { position: absolute; inset: 0; display: grid; place-items: center; font: 700 7rem var(--f-display); color: var(--tape); z-index: 3; pointer-events: none; text-shadow: 0 4px 30px #000; }
+
+/* results */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 0.82rem; padding: 5px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); }
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.views canvas { width: 100%; height: auto; border-radius: 10px; background: #0b0d11; display: block; }
+.fit { display: flex; flex-direction: column; gap: 8px; }
+.fit input[type=range] { width: 100%; accent-color: var(--ink); height: 32px; }
+.fit .scale { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }
+.mtable { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.mtable th { text-align: left; font: 500 0.72rem var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 6px 4px; border-bottom: 1px solid var(--line); }
+.mtable td { padding: 9px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.mtable td.num { font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.mtable .name small { display: block; color: var(--muted); font-size: 0.76rem; }
+.mtable tr.group td { font-family: var(--f-display); font-weight: 700; padding-top: 16px; border-bottom: 2px solid var(--ink); }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot.info { background: var(--muted); }
+.verdict { border-left-width: 6px; display: flex; flex-direction: column; gap: 4px; }
+.verdict.good { border-left-color: var(--ok); } .verdict.fair { border-left-color: var(--warn); } .verdict.poor { border-left-color: var(--bad); }
+.dot.high { background: var(--ok); } .dot.medium { background: var(--warn); } .dot.low { background: var(--bad); }
+.edit { min-height: 36px; padding: 4px 10px; font-size: 0.85rem; }
+.edit-in { width: 80px; min-height: 36px; padding: 4px 6px; }
+.table-wrap { overflow-x: auto; }
+.flag { display: grid; grid-template-columns: 14px 1fr; gap: 10px; font-size: 0.9rem; }
+.flag .dot { margin-top: 6px; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 10px; z-index: 50; font-size: 0.9rem; max-width: calc(100% - 32px); }
+.progress { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.progress > div { height: 100%; width: 0; background: var(--tape); transition: width 0.3s; }
+textarea { width: 100%; min-height: 160px; font: 0.85rem var(--f-mono); padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+
+<main class="wrap">
+
+  <!-- 1. Home -->
+  <section id="home" class="stack">
+    <div class="tape" aria-hidden="true"></div>
+    <p class="eyebrow">Measurement engine · v0.1</p>
+    <h1>Your tailor's measurements, taken by your phone.</h1>
+    <p class="muted">No tape and no shop visit. Two guided photos give a full measurement sheet you can send to any tailor, anywhere.</p>
+    <div class="card stack">
+      <ol class="steps">
+        <li><span>Tell us your height and pick the garment you want made.</span></li>
+        <li><span>Prop your phone up. Voice guidance places you, then the camera captures you from the front and the side.</span></li>
+        <li><span>Get every measurement with a confidence mark, set how loose you want the fit, and download the PDF for your tailor.</span></li>
+      </ol>
+    </div>
+    <button class="primary block" data-go="profile">Start measuring</button>
+    <p class="hint">Everything runs on your phone. Your photos are not uploaded.</p>
+  </section>
+
+  <!-- 2. Profile -->
+  <section id="profile" class="stack" hidden>
+    <p class="eyebrow">Step 1 of 4</p>
+    <h2>About you</h2>
+    <div>
+      <label for="pName">Name on the sheet</label>
+      <input id="pName" type="text" autocomplete="name" placeholder="e.g. Tunde Adebayo">
+    </div>
+    <div>
+      <label id="sexLbl">Body type for the measurement set</label>
+      <div class="seg" role="radiogroup" aria-labelledby="sexLbl">
+        <label class="opt"><input type="radio" name="sex" value="male" id="sexM" checked>Male</label>
+        <label class="opt"><input type="radio" name="sex" value="female" id="sexF">Female</label>
+      </div>
+    </div>
+    <div>
+      <label for="hUnit">Height (barefoot)</label>
+      <div class="field-row">
+        <select id="hUnit"><option value="cm">Centimetres</option><option value="ft">Feet + inches</option></select>
+        <div id="hCmBox"><input id="hCm" type="number" inputmode="decimal" min="120" max="230" step="0.5" placeholder="175" aria-label="Height in centimetres"></div>
+        <div id="hFtBox" class="field-row" hidden>
+          <input id="hFt" type="number" inputmode="numeric" min="4" max="7" placeholder="5 ft" aria-label="Feet">
+          <input id="hIn" type="number" inputmode="decimal" min="0" max="11.5" step="0.5" placeholder="9 in" aria-label="Inches">
+        </div>
+      </div>
+      <p class="hint">Height sets the scale for every measurement, so be exact. Stand against a wall without shoes if you are not sure.</p>
+    </div>
+    <div>
+      <label for="pWeight">Weight in kg (optional)</label>
+      <input id="pWeight" type="number" inputmode="decimal" min="30" max="250" placeholder="Used for a sanity check">
+    </div>
+    <div>
+      <label id="hairLbl">Hair</label>
+      <div class="seg" role="radiogroup" aria-labelledby="hairLbl">
+        <label class="opt"><input type="radio" name="hair" value="short" checked>Short or flat</label>
+        <label class="opt"><input type="radio" name="hair" value="tall">Full or tall (afro, bun, braids up)</label>
+      </div>
+    </div>
+    <div>
+      <label id="clLbl">What will you wear for the scan?</label>
+      <div class="seg" role="radiogroup" aria-labelledby="clLbl">
+        <label class="opt"><input type="radio" name="clothing" value="fitted" checked>Fitted</label>
+        <label class="opt"><input type="radio" name="clothing" value="light">Light, close</label>
+        <label class="opt"><input type="radio" name="clothing" value="loose">Loose</label>
+      </div>
+      <p class="hint">Best: leggings or fitted trousers and a tight top or vest. Loose clothes make circumferences less accurate.</p>
+    </div>
+    <p id="profileErr" class="hint" style="color: var(--bad)" hidden></p>
+    <div class="row"><button data-go="home">Back</button><button class="primary" id="toGarment" style="flex:1">Next</button></div>
+  </section>
+
+  <!-- 3. Garment -->
+  <section id="garment" class="stack" hidden>
+    <p class="eyebrow">Step 2 of 4</p>
+    <h2>What are you having made?</h2>
+    <p class="muted">The engine takes the measurements this garment needs. You can change it after the scan.</p>
+    <div class="garments" id="garmentList"></div>
+    <div class="row"><button data-go="profile">Back</button><button class="primary" data-go="setup" style="flex:1">Next</button></div>
+  </section>
+
+  <!-- 4. Setup -->
+  <section id="setup" class="stack" hidden>
+    <p class="eyebrow">Step 3 of 4</p>
+    <h2>Set up for the scan</h2>
+    <div class="card stack">
+      <ol class="steps">
+        <li><span>Stand the phone upright at about waist height, leaning on a wall, shelf or chair. Use the front camera so you can see the screen.</span></li>
+        <li><span>Step back about 2.5 metres (8 feet), so your whole body fits from head to feet.</span></li>
+        <li><span>Plain wall behind you, bright even light, no strong light behind you.</span></li>
+        <li><span>Barefoot, fitted clothes, hair tied back. Remove belts, jackets and bags.</span></li>
+      </ol>
+    </div>
+    <div class="poses">
+      <div class="pose">
+        <svg viewBox="0 0 100 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="22" r="12"/><path d="M50 34v70M50 46 26 88M50 46l24 42M50 104l-16 82M50 104l16 82"/></g></svg>
+        <h3>Front</h3><p class="hint">Face the phone. Arms out like the letter A, feet shoulder-width apart.</p>
+      </div>
+      <div class="pose">
+        <svg viewBox="0 0 100 200" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="52" cy="22" r="12"/><path d="M50 34v70M50 46v52M50 104l-2 82M50 104l3 82"/><path d="M58 20h6"/></g></svg>
+        <h3>Side</h3><p class="hint">Turn left. Arms straight down by your sides, look ahead.</p>
+      </div>
+    </div>
+    <label class="row" style="font-weight:500"><input type="checkbox" id="voiceOn" checked style="width:20px;height:20px"> Voice guidance</label>
+    <button class="primary block" id="startLive">Start guided scan</button>
+    <button class="block" data-go="photos">Use photos instead</button>
+    <p id="liveNote" class="hint" hidden></p>
+    <button data-go="garment">Back</button>
+  </section>
+
+  <!-- 4b. Photos -->
+  <section id="photos" class="stack" hidden>
+    <p class="eyebrow">Step 3 of 4 · photo mode</p>
+    <h2>Add your two photos</h2>
+    <p class="muted">Ask someone to take them, or use your camera's timer. Keep the phone in the same spot and at waist height for both, with your whole body in view.</p>
+    <div class="poses">
+      <div class="stack">
+        <div class="photo-slot" id="frontSlot"><div class="ph">Front photo<br>arms in an A shape</div></div>
+        <span class="btn file-btn">Add front photo<input type="file" accept="image/*" id="frontFile" aria-label="Front photo"></span>
+      </div>
+      <div class="stack">
+        <div class="photo-slot" id="sideSlot"><div class="ph">Side photo<br>arms down</div></div>
+        <span class="btn file-btn">Add side photo<input type="file" accept="image/*" id="sideFile" aria-label="Side photo"></span>
+      </div>
+    </div>
+    <button class="primary block" id="analyzePhotos" disabled>Measure me</button>
+    <button data-go="setup">Back</button>
+  </section>
+
+  <!-- 5. Processing -->
+  <section id="processing" class="stack" hidden>
+    <p class="eyebrow">Step 4 of 4</p>
+    <h2 id="procTitle">Measuring…</h2>
+    <div class="progress"><div id="procBar"></div></div>
+    <p class="muted" id="procMsg">Loading the body model on your phone.</p>
+    <div id="procErr" class="card stack" hidden>
+      <p id="procErrText"></p>
+      <div class="row"><button data-go="setup">Scan again</button></div>
+    </div>
+  </section>
+
+  <!-- 6. Result -->
+  <section id="result" class="stack" hidden>
+    <div class="tape" aria-hidden="true"></div>
+    <p class="eyebrow">Your measurement sheet</p>
+    <h2 id="resTitle">Measurements</h2>
+    <div class="chips" id="resChips"></div>
+    <div id="verdictBox"></div>
+
+    <div>
+      <label for="resGarment">Garment</label>
+      <select id="resGarment"></select>
+    </div>
+
+    <div class="card fit" id="fitBox">
+      <div class="row" style="justify-content:space-between"><h3>Fit</h3><strong id="fitLbl">Regular</strong></div>
+      <input type="range" id="fitRange" min="0" max="100" value="35" aria-label="Fit, from fitted to loose">
+      <div class="scale"><span>Tighter</span><span>Looser</span></div>
+      <p class="hint">Slide to choose how much room the tailor should add. The cut column updates. Body measurements stay the same.</p>
+    </div>
+
+    <div class="row" style="justify-content:space-between">
+      <div class="seg" role="radiogroup" aria-label="Units">
+        <label class="opt"><input type="radio" name="units" value="in" checked>Inches</label>
+        <label class="opt"><input type="radio" name="units" value="cm">cm</label>
+      </div>
+      <div class="legend"><span><i class="dot high"></i>High</span><span><i class="dot medium"></i>Check</span><span><i class="dot low"></i>Verify</span></div>
+    </div>
+
+    <div class="table-wrap"><table class="mtable" id="mTable"></table></div>
+
+    <div class="stack" id="flagsBox"></div>
+
+    <div class="stack">
+      <h3>What the engine saw</h3>
+      <div class="views"><canvas id="ovFront" aria-label="Front photo with measurement lines"></canvas><canvas id="ovSide" aria-label="Side photo with measurement lines"></canvas></div>
+    </div>
+
+    <button class="primary block" id="dlPdf">Download PDF for the tailor</button>
+    <button class="block" id="shareBtn" hidden>Share PDF</button>
+    <button class="block" id="copyBtn">Copy as text (for WhatsApp)</button>
+    <textarea id="copyText" hidden readonly aria-label="Measurements as text"></textarea>
+    <button class="block" data-go="setup">Scan again</button>
+  </section>
+</main>
+
+<!-- Live scan overlay -->
+<section id="scan" hidden aria-live="polite">
+  <video id="video" playsinline muted></video>
+  <canvas class="ov" id="scanOv"></canvas>
+  <div id="countdown" hidden></div>
+  <div class="top row" style="justify-content:space-between">
+    <span class="pill" id="scanStep">Front · 1 of 2</span>
+    <span class="pill" id="scanTilt">Phone level</span>
+  </div>
+  <div class="bottom">
+    <div id="scanMsg">Starting camera…</div>
+    <div class="progress"><div id="holdBar"></div></div>
+    <div class="row"><button id="cancelScan">Cancel</button><button id="flipCam">Switch camera</button></div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module" src="app.js"></script>

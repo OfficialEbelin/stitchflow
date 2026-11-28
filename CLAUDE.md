@@ -27,8 +27,9 @@ Solve accurate phone measurement first. Branding and selling come later. The eng
 ## Ground rules
 - Never present an accuracy number as proven unless it was checked against real tape measurements. Label estimates as estimates.
 - Tunable numbers belong in `public/engine/calibration.js`, not hard-coded in the engine.
-- Accuracy comes first. Paid or commercial AI, APIs and services are allowed. For anything shipped in the product, check the licence and record it in DOCUMENTATION.md.
-- Research-only models (for example SMPL/SMPL-X, BEDLAM-trained models) may be tested internally to measure how much they help. If one clearly improves accuracy, propose it to the founder with the gain and the licence options and cost (buy a licence, use an API, or a commercial-friendly alternative). Shipping it is the founder's decision.
+- **Budget: free tools only.** Use free, open models, libraries and hosting (MediaPipe, Anny, MHR, GitHub Pages, Cloudflare free tier). Mention a paid option only if no free path exists, clearly marked as paid, and never spend without the founder's approval.
+- Accuracy comes first within that budget. For anything shipped in the product, check the licence allows commercial use and record it in DOCUMENTATION.md.
+- Research-only models (for example SMPL/SMPL-X, BEDLAM-trained models) may be tested internally to measure how much they help. Prefer free commercial-friendly alternatives (Anny, MHR). Only if a research-only model is clearly better and nothing free matches it, tell the founder the gain and the licence options. Shipping it is the founder's decision.
 - Photos and measurements stay on the user's phone. Don't add uploads without the founder agreeing.
 - Never commit personal photos, test photos of real people, passwords or API keys. The repository is public.
 - Keep `public/` as the source. `docs/` is the built site; don't edit it by hand.

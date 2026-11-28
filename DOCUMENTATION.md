@@ -309,4 +309,5 @@ Measurement keys and labels are listed in `MEASURES` in `garments.js`. For a bac
 | 28 Nov 2026 | Legs split when touching; arm and hand removed from side-view torso; shoulder and sleeve from the body outline | Real-photo test: thigh doubled, waist and hip inflated by the arm, shoulder too narrow |
 | 28 Nov 2026 | Front/side scale warning relaxed from 3% to 8% | Each view has its own scale; 3% caused false warnings |
 | 28 Nov 2026 | Policy: accuracy first. Paid or commercial AI is allowed; research-only models can be tested and proposed with licence options | Founder's decision: licensing should not limit the goal |
+| 28 Nov 2026 | Budget: free tools only. Paid options are mentioned only when no free path exists | Founder's constraint |
 | 28 Nov 2026 | Hosting note: Cloudflare Pages (works with private repositories) is the planned move when the code goes private; R2 storage for calibration data later | Founder has a Cloudflare account |

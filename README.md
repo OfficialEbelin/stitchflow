@@ -1,5 +1,7 @@
 # Stitchflow: phone measurement engine (v0.1)
 
+**Live app:** https://officialebelin.github.io/stitchflow/ · **Full technical documentation:** [DOCUMENTATION.md](DOCUMENTATION.md)
+
 Two guided phone photos (front A-pose and side) → full tailoring measurement set → fit (ease) slider → PDF for the tailor.
 Everything runs on the phone: body detection uses MediaPipe Pose Landmarker (Apache 2.0) in the browser. No photos are uploaded.
 

@@ -1,6 +1,6 @@
 import { measureBody, fuseResults, applyVerdict, LM } from "./engine/measure.js";
 import { GARMENTS, MEASURES, GIRTH_KEYS, garmentValue, fitLabel, fmtIn, fmtCm } from "./engine/garments.js";
-import { checkPose, Stillness } from "./engine/guide.js";
+import { checkPose, Stillness, TILT_MAX } from "./engine/guide.js";
 import { analyzeStill, trackFrame, warmUp } from "./engine/vision.js";
 import { buildPdf, textSummary } from "./engine/pdf.js";
 
@@ -138,8 +138,14 @@ async function startCamera() {
   stopCamera();
   scan.stream = await navigator.mediaDevices.getUserMedia({
     audio: false,
-    video: { facingMode: scan.facing, width: { ideal: 1080 }, height: { ideal: 1920 } },
+    video: { facingMode: scan.facing, width: { ideal: 1280 }, height: { ideal: 720 } },
   });
+  // widest view the camera offers (no digital zoom), where supported
+  try {
+    const track = scan.stream.getVideoTracks()[0];
+    const caps = track.getCapabilities?.() || {};
+    if (caps.zoom) await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
+  } catch { /* zoom control not supported */ }
   const v = $("video");
   v.srcObject = scan.stream;
   v.style.transform = scan.facing === "user" ? "scaleX(-1)" : "none";
@@ -166,7 +172,9 @@ async function loop() {
     let res = checkPose(scan.step, lm, scan.tilt, aspect);
     if (scan.facing === "environment" && (res.code === "left" || res.code === "right"))
       res = { ...res, text: res.code === "left" ? "Move a little to your right." : "Move a little to your left." };
-    $("scanTilt").textContent = scan.tilt ? (Math.abs(scan.tilt.beta - 90) <= 8 && Math.abs(scan.tilt.gamma) <= 8 ? "Phone level ✓" : "Level the phone") : "Tilt: n/a";
+    $("scanTilt").textContent = scan.tilt
+      ? `Tilt ${Math.round(scan.tilt.beta - 90)}° · ${Math.round(scan.tilt.gamma)}°${Math.abs(scan.tilt.beta - 90) <= TILT_MAX && Math.abs(scan.tilt.gamma) <= TILT_MAX ? " ✓" : ""}`
+      : "Tilt: n/a";
     drawOverlay(lm, res.ok);
     const hold = res.ok ? scan.still.update(lm, performance.now()) : (scan.still.reset(), 0);
     $("holdBar").style.width = Math.round(hold * 100) + "%";
@@ -183,15 +191,15 @@ function drawOverlay(lm, ok) {
   if (c.width !== Math.round(r.width) || c.height !== Math.round(r.height)) { c.width = Math.round(r.width); c.height = Math.round(r.height); }
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, c.width, c.height);
-  // map normalized video coords to the object-fit: cover canvas
+  // map normalized video coords to the object-fit: contain canvas (whole camera frame visible)
   const vw = v.videoWidth || 1, vh = v.videoHeight || 1;
-  const s = Math.max(c.width / vw, c.height / vh);
+  const s = Math.min(c.width / vw, c.height / vh);
   const ox = (c.width - vw * s) / 2, oy = (c.height - vh * s) / 2;
   const P = (p) => [ox + p.x * vw * s, oy + p.y * vh * s];
   // guide frame
   ctx.strokeStyle = ok ? "#4fb57a" : "#ffffff66";
   ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
-  ctx.strokeRect(c.width * 0.12, c.height * 0.06, c.width * 0.76, c.height * 0.86);
+  ctx.strokeRect(ox + vw * s * 0.08, oy + vh * s * 0.03, vw * s * 0.84, vh * s * 0.94);
   ctx.setLineDash([]);
   if (!lm) return;
   const bones = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28], [27, 29], [28, 30]];

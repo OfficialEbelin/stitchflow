@@ -2,6 +2,7 @@
 // instruction at a time, like a face-unlock setup screen.
 
 const deg = (r) => (r * 180) / Math.PI;
+export const TILT_MAX = 14; // degrees from upright that still give good measurements
 
 export function armAngle(sh, wr) {
   return deg(Math.atan2(Math.abs(wr.x - sh.x), Math.max(1e-6, wr.y - sh.y)));
@@ -16,8 +17,9 @@ export function armAngle(sh, wr) {
  */
 export function checkPose(step, lm, tilt, aspect = 9 / 16) {
   if (tilt && tilt.beta != null) {
-    if (Math.abs(tilt.beta - 90) > 8) return no("tilt", "Stand the phone upright. Lean it against something so it doesn't tip forward or back.");
-    if (Math.abs(tilt.gamma) > 8) return no("roll", "Straighten the phone so it isn't leaning to one side.");
+    const pitch = tilt.beta - 90;
+    if (Math.abs(pitch) > TILT_MAX) return no("tilt", pitch < 0 ? "The phone is leaning back. Stand it more upright." : "The phone is tipping forward. Stand it more upright.");
+    if (Math.abs(tilt.gamma) > TILT_MAX) return no("roll", "Straighten the phone so it isn't leaning to one side.");
   }
   if (!lm) return no("none", "Step into the frame so your whole body is visible.");
   const v = (i) => lm[i].visibility ?? 1;

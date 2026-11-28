@@ -95,7 +95,7 @@ input[type=text], input[type=number], select {
 
 /* scan screen */
 #scan { position: fixed; inset: 0; background: #07090c; color: #fff; z-index: 20; display: flex; flex-direction: column; }
-#scan video, #scan canvas.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#scan video, #scan canvas.ov { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 #scan .top { position: relative; z-index: 2; padding: calc(env(safe-area-inset-top, 0px) + 14px) max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px)); background: linear-gradient(#000c, #0000); }
 #scan .bottom { position: relative; z-index: 2; margin-top: auto; padding: 18px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(16px, env(safe-area-inset-left, 0px)); background: linear-gradient(#0000, #000d); display: flex; flex-direction: column; gap: 12px; }
 #scanMsg { font-family: var(--f-display); font-size: 1.35rem; line-height: 1.25; min-height: 3.4em; }

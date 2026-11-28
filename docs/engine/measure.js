@@ -215,6 +215,12 @@ function frontCenterX(F, y) {
 }
 
 // Torso width at a row, with the arms clipped off if they touch the body.
+// shoulder -> elbow -> wrist -> fingertips (hand ≈ 0.6 forearm length past the wrist)
+function armChain(sh, el, wr) {
+  const hand = { x: wr.x + (wr.x - el.x) * 0.6, y: wr.y + (wr.y - el.y) * 0.6 };
+  return [sh, el, wr, hand];
+}
+
 function torsoWidthFront(F, y) {
   const runs = runsAt(F.mask, y);
   const r = runContaining(runs, frontCenterX(F, y));
@@ -222,8 +228,8 @@ function torsoWidthFront(F, y) {
   let [x0, x1] = r;
   let clipped = false;
   for (const arm of F.arms) {
-    const ax = polyXAt([arm.sh, arm.el, arm.wr].sort((a, b) => a.y - b.y), y);
-    const half = armHalfAt(arm, y);
+    const ax = polyXAt(armChain(arm.sh, arm.el, arm.wr), y);
+    const half = armHalfAt(arm, y) ?? (y > arm.wr.y && arm.wrist ? arm.wrist.w * 0.75 : null);
     if (ax == null || half == null) continue;
     if (arm.side < 0 && x0 < ax + half) { x0 = ax + half; clipped = true; }
     if (arm.side > 0 && x1 > ax - half) { x1 = ax - half; clipped = true; }
@@ -248,7 +254,7 @@ function torsoDepthSide(S, y) {
   // An arm hanging in front of (or behind) the torso widens the profile: cut it off at the arm's centre line.
   if (S.arm) {
     const ax = polyXAt(S.arm.chain, y);
-    const half = y <= S.arm.chain[1].y ? S.arm.upperHalf : S.arm.foreHalf;
+    const half = y <= S.arm.chain[1].y ? S.arm.upperHalf : y <= S.arm.chain[2].y ? S.arm.foreHalf : S.arm.foreHalf * 1.1;
     if (ax != null && half && ax > x0 && ax < x1) {
       if (x1 - ax < half * 1.3) x1 = Math.min(x1, ax);
       else if (ax - x0 < half * 1.3) x0 = Math.max(x0, ax);
@@ -326,7 +332,7 @@ export function measureBody(input) {
     const v = (i) => S.lm[i].visibility ?? 1;
     const near = v(LM.lSh) + v(LM.lEl) + v(LM.lWr) >= v(LM.rSh) + v(LM.rEl) + v(LM.rWr)
       ? [LM.lSh, LM.lEl, LM.lWr] : [LM.rSh, LM.rEl, LM.rWr];
-    const chain = near.map((i) => S.lm[i]);
+    const chain = armChain(...near.map((i) => S.lm[i]));
     const toS = F.scale / S.scale;
     const ups = F.arms.map((a) => a.upper?.w).filter(Boolean), fos = F.arms.map((a) => a.fore?.w).filter(Boolean);
     if (chain[0].y < chain[1].y && chain[1].y < chain[2].y && ups.length && fos.length)
@@ -341,7 +347,7 @@ export function measureBody(input) {
 
   // --- quality checks on capture ---
   const scaleRatio = F.staturePx / F.mask.h > 0 ? kF / kS : 1;
-  if (Math.abs(scaleRatio - 1) > 0.03)
+  if (Math.abs(scaleRatio - 1) > 0.08)
     flags.push({ level: "warn", code: "scale_mismatch", text: "Front and side photos show the body at different sizes. Keep the phone in the same place and stand on the same spot for both photos." });
   if (hair !== "tall") {
     const hairGap = (F.statureFromMask - F.statureFromEye) / F.statureFromEye;

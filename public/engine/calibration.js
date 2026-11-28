@@ -49,6 +49,10 @@ export const CALIBRATION = {
   // point (acromion) is further out. Fraction of landmark shoulder distance.
   acromionExtension: 0.075,
 
+  // Tailor's shoulder width as a fraction of the body outline width at
+  // shoulder-joint level (which includes the deltoid muscles).
+  shoulderFromOutline: 0.92,
+
   // Per-measurement linear correction: value = slope * raw + offsetCm.
   // Identity until fitted on real tape data.
   correction: {},

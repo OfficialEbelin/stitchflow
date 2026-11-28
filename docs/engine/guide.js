@@ -26,13 +26,23 @@ export function checkPose(step, lm, tilt, aspect = 9 / 16) {
   const nose = lm[0], lSh = lm[11], rSh = lm[12], lHip = lm[23], rHip = lm[24];
   const lAn = lm[27], rAn = lm[28], lHe = lm[29], rHe = lm[30], lWr = lm[15], rWr = lm[16];
 
-  const headTop = nose.y - 0.08;
-  const feet = Math.max(lHe.y, rHe.y, lAn.y, rAn.y);
-  if (headTop < 0.02) return no("head_cut", "Step back. Your head is cut off.");
-  if (feet > 0.985 || Math.min(v(27), v(28)) < 0.4) return no("feet_cut", "Step back so your feet are in view.");
+  // Leave a safety margin above the head and below the feet: the engine needs
+  // the floor and the top of the head inside every frame to set the scale.
+  const headTop = nose.y - 0.09;
+  const feet = Math.max(lHe.y, rHe.y, lAn.y + 0.02, rAn.y + 0.02);
   const size = feet - headTop;
-  if (size < 0.6) return no("far", "Come a little closer to the phone.");
-  if (size > 0.95) return no("close", "Step back a little.");
+  // in the side view the far ankle is hidden behind the near one, so one visible ankle is enough
+  const lowVisFeet = (step === "side" ? Math.max(v(27), v(28)) : Math.min(v(27), v(28))) < 0.4;
+  if (feet > 0.95 || lowVisFeet) {
+    if (headTop > 0.14 && !lowVisFeet) return no("feet_cut", "Your feet are near the bottom edge. Lower the phone a little, to about waist height.");
+    return no("feet_cut", "Step back so your feet are fully in view, with some floor below them.");
+  }
+  if (headTop < 0.03) {
+    if (feet < 0.82) return no("head_cut", "Your head is near the top edge. Raise the phone a little.");
+    return no("head_cut", "Step back. Your head is too close to the top edge.");
+  }
+  if (size < 0.55) return no("far", "Come a little closer to the phone.");
+  if (size > 0.93) return no("close", "Step back a little.");
   const cx = (lHip.x + rHip.x) / 2;
   if (cx < 0.3) return no("left", "Move a little to your left.");
   if (cx > 0.7) return no("right", "Move a little to your right.");

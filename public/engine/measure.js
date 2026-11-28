@@ -244,7 +244,17 @@ function torsoDepthSide(S, y) {
   const runs = runsAt(S.mask, y);
   const r = runContaining(runs, sideCenterX(S, y), 12);
   if (!r) return null;
-  return { w: r[1] - r[0] + 1, x0: r[0], x1: r[1] };
+  let [x0, x1] = r;
+  // An arm hanging in front of (or behind) the torso widens the profile: cut it off at the arm's centre line.
+  if (S.arm) {
+    const ax = polyXAt(S.arm.chain, y);
+    const half = y <= S.arm.chain[1].y ? S.arm.upperHalf : S.arm.foreHalf;
+    if (ax != null && half && ax > x0 && ax < x1) {
+      if (x1 - ax < half * 1.3) x1 = Math.min(x1, ax);
+      else if (ax - x0 < half * 1.3) x0 = Math.max(x0, ax);
+    }
+  }
+  return { w: x1 - x0 + 1, x0, x1 };
 }
 
 function legLine(lm, side) {
@@ -257,12 +267,21 @@ function legLine(lm, side) {
 function legWidthsFront(F, y) {
   const runs = runsAt(F.mask, y);
   const out = [];
+  const xl = polyXAt(legLine(F.lm, "l"), y), xr = polyXAt(legLine(F.lm, "r"), y);
+  const rl = xl != null ? runContaining(runs, xl) : null, rr = xr != null ? runContaining(runs, xr) : null;
+  // Legs touching (or loose trousers): one run holds both legs, so split it between the leg lines.
+  const merged = rl && rr && rl === rr;
+  if (merged) F.legsMerged = true;
   for (const side of ["l", "r"]) {
     const pts = legLine(F.lm, side);
-    const x = polyXAt(pts, y);
+    const x = side === "l" ? xl : xr;
     if (x == null) continue;
-    const r = runContaining(runs, x);
+    let r = side === "l" ? rl : rr;
     if (!r) continue;
+    if (merged) {
+      const m = (xl + xr) / 2;
+      r = x < m ? [r[0], m] : [m, r[1]];
+    }
     // tilt: angle of the segment containing y
     const seg = y < pts[1].y ? [pts[0], pts[1]] : [pts[1], pts[2]];
     const cos = Math.abs(seg[1].y - seg[0].y) / (dist(seg[0], seg[1]) || 1);
@@ -302,6 +321,17 @@ export function measureBody(input) {
   const F = prepView(input.front, heightCm, sex, hair);
   const S = prepView(input.side, heightCm, sex, hair);
   F.arms = buildArms(F);
+  {
+    // the arm nearest the camera in the side view, with widths taken from the front view
+    const v = (i) => S.lm[i].visibility ?? 1;
+    const near = v(LM.lSh) + v(LM.lEl) + v(LM.lWr) >= v(LM.rSh) + v(LM.rEl) + v(LM.rWr)
+      ? [LM.lSh, LM.lEl, LM.lWr] : [LM.rSh, LM.rEl, LM.rWr];
+    const chain = near.map((i) => S.lm[i]);
+    const toS = F.scale / S.scale;
+    const ups = F.arms.map((a) => a.upper?.w).filter(Boolean), fos = F.arms.map((a) => a.fore?.w).filter(Boolean);
+    if (chain[0].y < chain[1].y && chain[1].y < chain[2].y && ups.length && fos.length)
+      S.arm = { chain, upperHalf: (median(ups) * toS) / 2, foreHalf: (median(fos) * toS) / 2 };
+  }
 
   const allow = CALIBRATION.clothingAllowanceCm[clothing] ?? 0.6;
   const kF = F.scale, kS = S.scale;
@@ -468,7 +498,7 @@ export function measureBody(input) {
     const wPx = median(ws.map((v) => v.w));
     const wCm = Math.max(1, wPx * kF - 2 * allow);
     const dCm = Math.max(1, d.w * kS - 2 * allow);
-    if (ws.length === 2 && Math.abs(ws[0].w - ws[1].w) / wPx > 0.15)
+    if (ws.length === 2 && Math.abs(ws[0].w - ws[1].w) / wPx > 0.15 && !flags.some((f) => f.code === "leg_asym_" + key))
       flags.push({ level: "info", code: "leg_asym_" + key, text: `Left and right ${key} widths differ. Stand evenly on both feet.` });
     return { cm: ellipsePerimeter(wCm, dCm) * CALIBRATION.ellipseToGirth[key], ws, d, y: yF };
   };
@@ -530,12 +560,24 @@ export function measureBody(input) {
   const lm = F.lm;
   const lSh = lm[LM.lSh], rSh = lm[LM.rSh];
   const shDist = dist(lSh, rSh);
-  const out = (p, other) => {
-    const ux = (p.x - other.x) / shDist, uy = (p.y - other.y) / shDist;
-    return { x: p.x + ux * shDist * CALIBRATION.acromionExtension, y: p.y + uy * shDist * CALIBRATION.acromionExtension - shDist * 0.02 };
+  // Shoulder width: body outline at shoulder-joint level spans the deltoids; the
+  // tailor's shoulder points sit slightly inside that.
+  const shRow = F.shY;
+  const shRun = runContaining(runsAt(F.mask, shRow), frontCenterX(F, shRow));
+  const lmShW = shDist * (1 + 2 * CALIBRATION.acromionExtension);
+  let shW = shRun ? (shRun[1] - shRun[0] + 1) * CALIBRATION.shoulderFromOutline : lmShW;
+  if (shW < lmShW * 0.95 || shW > lmShW * 1.6) shW = lmShW; // outline unusable (arms touching etc.)
+  const cxS = frontCenterX(F, shRow);
+  const topAt = (x) => { // top of the shoulder above the joint
+    let y = shRow;
+    while (y > 0 && isOn(F.mask, x, y - 1)) y--;
+    return y + 1 / kF; // about 1 cm below the outline
   };
-  const aL = out(lSh, rSh), aR = out(rSh, lSh);
-  put("shoulder", dist(aL, aR) * kF * 1.02, "medium", "shoulder point to shoulder point across the back");
+  const leftIsL = lSh.x < rSh.x;
+  const pxA = { x: cxS - shW / 2 }, pxB = { x: cxS + shW / 2 };
+  pxA.y = Math.max(topAt(pxA.x), shRow - T * 0.15); pxB.y = Math.max(topAt(pxB.x), shRow - T * 0.15);
+  const aL = leftIsL ? pxA : pxB, aR = leftIsL ? pxB : pxA;
+  put("shoulder", shW * kF * 1.02, "medium", "shoulder point to shoulder point across the back");
   lines.push({ key: "shoulder", y: (aL.y + aR.y) / 2, x0: Math.min(aL.x, aR.x), x1: Math.max(aL.x, aR.x) });
 
   const sleeves = [

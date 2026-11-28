@@ -292,17 +292,26 @@ async function runMeasurement() {
       const r = await analyzeStill(sCanv[i]); if (r) ss.push(r);
     }
     if (!ss.length) throw new Error("No person was found in the side photo. Make sure your whole body is in view, with good light.");
-    const f = fs[0], s = ss[0];
-    const fCheck = checkPose("front", f.normalized, null, f.mask.w / f.mask.h);
-    const sCheck = checkPose("side", s.normalized, null, s.mask.w / s.mask.h);
-    if (["feet_cut", "head_cut"].includes(fCheck.code) || ["feet_cut", "head_cut"].includes(sCheck.code))
-      throw new Error("Your head or feet are cut off in a photo. The engine needs your whole body, from the top of your head to the floor.");
+    // Drop frames where the head or feet are clipped; measure from the rest.
+    const cut = (r, view) => {
+      const c = checkPose(view, r.normalized, null, r.mask.w / r.mask.h);
+      r.check = c;
+      return c.code === "feet_cut" || c.code === "head_cut";
+    };
+    const fOk = fs.filter((r) => !cut(r, "front"));
+    const sOk = ss.filter((r) => !cut(r, "side"));
+    if (!fOk.length || !sOk.length) {
+      const bad = (!fOk.length ? fs : ss)[0].check;
+      throw new Error(`${!fOk.length ? "Front" : "Side"} view: ${bad.text} The engine needs your whole body in every photo, from the top of your head to the floor.`);
+    }
+    const f = fOk[0], s = sOk[0];
+    const fCheck = f.check, sCheck = s.check;
     setProc(85, "Taking your measurements…");
     await new Promise((r) => setTimeout(r, 30));
-    const n = Math.min(fs.length, ss.length);
+    const n = Math.min(fOk.length, sOk.length);
     const results = [];
     for (let i = 0; i < n; i++)
-      results.push(measureBody({ front: fs[i], side: ss[i], heightCm: P.heightCm, sex: P.sex, hair: P.hair, clothing: P.clothing, weightKg: P.weightKg }));
+      results.push(measureBody({ front: fOk[i], side: sOk[i], heightCm: P.heightCm, sex: P.sex, hair: P.hair, clothing: P.clothing, weightKg: P.weightKg }));
     const res = fuseResults(results);
     if (!fCheck.ok) res.flags.unshift({ level: "warn", code: "front_pose", text: "Front photo: " + fCheck.text });
     if (!sCheck.ok) res.flags.unshift({ level: "warn", code: "side_pose", text: "Side photo: " + sCheck.text });
